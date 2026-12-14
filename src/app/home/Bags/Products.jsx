@@ -1,15 +1,15 @@
-'use client'
+"use client";
 
-import {useState } from "react";
-import Rating from '@mui/material/Rating';
-import StarIcon from '@mui/icons-material/Star';
+import { useState } from "react";
+import Rating from "@mui/material/Rating";
+import StarIcon from "@mui/icons-material/Star";
 import { useHomeProducts } from "../../../hooks/useHomeProducts";
 import SliderSkeleton from "../../../Components/ui/Skeletons/SliderSkeleton";
 import { useLoader } from "../../../context/ItemLoaderContext";
 import useProductSlider from "../../../Components/ui/Slider/useProductSlider";
 import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCartShopping} from "@fortawesome/free-solid-svg-icons";
+import { faCartShopping } from "@fortawesome/free-solid-svg-icons";
 import Link from "next/link";
 import { useSelector, useDispatch } from "react-redux";
 import { toggleWishlistAction } from "@/src/redux/slices/wishlistSlice";
@@ -17,166 +17,193 @@ import notify from "@/src/utils/toast";
 import { useAuth } from "@/src/context/AuthContext";
 import LoginPopup from "@/src/features/auth/Login";
 
-export default function BagsProduct({ onProductClick }){
-const dispatch = useDispatch();
-const { user } = useAuth();
-const { wishlistItems } = useSelector((state) => state.wishlist);
-const { products, dataloading } = useHomeProducts('Bags');
-const sliderRef = useProductSlider(products)
-const {showLoader, hideLoader} = useLoader();
-
-const [openLogin, setOpenLogin] = useState(false);
-
-
-const handleWishlistToggle = async (item) => {
-if (!user) {
-    setOpenLogin(true);
-    return;
-} 
-const currentUserId = user.id || user._id;
-if(!currentUserId){
-  notify.error("User ID missing. Please login again.");
-  return;
-}
-const isLiked = wishlistItems.some((w) => w._id === item._id);
-showLoader();
-try{
- await dispatch(toggleWishlistAction({
-  userId: currentUserId,
-  product: item 
-})).unwrap();
-  if(!isLiked){
-    notify.success(`Item added to wishlist!`);
-  } else{
-    notify.error(`Item removed from wishlist!`);
+function cldCard(url, width = 320) {
+  if (!url) return "";
+  if (
+    url.includes("res.cloudinary.com") &&
+    url.includes("/image/upload/") &&
+    !url.includes("f_auto")
+  ) {
+    return url.replace(
+      "/image/upload/",
+      `/image/upload/f_auto,q_auto:good,c_limit,w_${width}/`
+    );
   }
-} catch(error){
-  notify.error("Something went wrong!");
-}finally{
-  hideLoader();
+  return url;
 }
-};
 
-return(
-<div className="relative p-5">
+export default function BagsProduct({ onProductClick }) {
+  const dispatch = useDispatch();
+  const { user } = useAuth();
+  const { wishlistItems } = useSelector((state) => state.wishlist);
+  const { products, dataloading } = useHomeProducts("Bags");
+  const visibleProducts = Array.isArray(products) ? products.slice(0, 10) : [];
+  const sliderRef = useProductSlider(visibleProducts);
+  const { showLoader, hideLoader } = useLoader();
+  const [openLogin, setOpenLogin] = useState(false);
 
-<LoginPopup open={openLogin} setOpen={setOpenLogin} />
+  const handleWishlistToggle = async (item) => {
+    if (!user) {
+      setOpenLogin(true);
+      return;
+    }
+    const currentUserId = user.id || user._id;
+    if (!currentUserId) {
+      notify.error("User ID missing. Please login again.");
+      return;
+    }
+    const isLiked = wishlistItems.some((w) => w._id === item._id);
+    showLoader();
+    try {
+      await dispatch(
+        toggleWishlistAction({
+          userId: currentUserId,
+          product: item,
+        })
+      ).unwrap();
 
-{dataloading ? (
- <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-6 gap-4">
-   <SliderSkeleton/>
- </div>
-) : (
- <div ref={sliderRef} key={products.length} className="keen-slider">
- {
-products.map( (item) => (
- <div
-  key={item._id}
-  className="keen-slider__slide group bg-white mb-5 rounded-lg cursor-pointer shadow-lg flex flex-col justify-between"
->
-  <div>
-    <div className="overflow-hidden relative">
+      if (!isLiked) {
+        notify.success("Item added to wishlist!");
+      } else {
+        notify.error("Item removed from wishlist!");
+      }
+    } catch {
+      notify.error("Something went wrong!");
+    } finally {
+      hideLoader();
+    }
+  };
 
+  return (
+    <div className="relative p-5">
+      <LoginPopup open={openLogin} setOpen={setOpenLogin} />
 
-<Link href={`/product/${item._id}`}
-onClick={onProductClick}
->
-  <Image
-  src={item.image}
-  alt={item.name}
-  width={300}
-  height={200}
-  className="w-full h-[180px] object-cover rounded transition-all duration-500 group-hover:scale-110"
-/>
-</Link>
+      {dataloading ? (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-6">
+          <SliderSkeleton />
+        </div>
+      ) : (
+        <div ref={sliderRef} key={visibleProducts.length} className="keen-slider">
+          {visibleProducts.map((item) => {
+            const ratingValue = parseFloat(item.ratestar) || 0;
+            const isWishlisted = wishlistItems.some((w) => w._id === item._id);
 
-   <div className="absolute text-white top-1 left-1 rounded-lg font-bold p-1 bg-red-600">
-     {item.discountPercent}
-   </div>
+            return (
+              <div
+                key={item._id}
+                className="keen-slider__slide group mb-5 flex cursor-pointer flex-col justify-between rounded-lg bg-white shadow-lg"
+              >
+                <div>
+                  <div className="relative overflow-hidden">
+                    <Link href={`/product/${item._id}`} onClick={onProductClick}>
+                      <Image
+                        src={cldCard(item.image, 320)}
+                        alt={item.name}
+                        width={300}
+                        height={200}
+                        sizes="(max-width:640px) 50vw, (max-width:1024px) 25vw, 17vw"
+                        className="h-[180px] w-full rounded object-cover transition-all duration-300 group-hover:scale-105"
+                      />
+                    </Link>
 
+                    {item.discountPercent ? (
+                      <div className="absolute top-1 left-1 rounded-lg bg-red-600 p-1 text-xs font-bold text-white">
+                        {item.discountPercent}
+                      </div>
+                    ) : null}
 
-<div className={`absolute top-2 right-3 transition-all duration-500 opacity-0 group-hover:opacity-100`}>
-<div className="hidden xl:flex flex-col gap-1">
+                    <div className="absolute top-2 right-3 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                      <div className="hidden flex-col gap-1 xl:flex">
+                        <div className="flex items-center justify-center rounded-full bg-white p-1 font-black hover:bg-red-600 hover:text-white">
+                          <button
+                            type="button"
+                            aria-label="Toggle wishlist"
+                            className="cursor-pointer"
+                            onClick={() => handleWishlistToggle(item)}
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              fill={isWishlisted ? "#ef4444" : "none"}
+                              viewBox="0 0 24 24"
+                              strokeWidth={1.5}
+                              stroke={isWishlisted ? "#ef4444" : "currentColor"}
+                              className="size-4"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-<div className="bg-white hover:text-white hover:bg-red-600 rounded-full font-black p-1 flex justify-center items-center">
-<button 
-  className="cursor-pointer"
-  onClick={() => handleWishlistToggle(item)}
->
-<svg 
-  xmlns="http://www.w3.org/2000/svg" 
-  fill={wishlistItems.some((w) => w._id === item._id) ? "#ef4444" : "none"}
-  viewBox="0 0 24 24" 
-  strokeWidth={1.5} 
-  stroke={wishlistItems.some((w) => w._id === item._id) ? "#ef4444" : "currentColor"} 
-  className="size-4"
->
-<path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z" />
-</svg>
-</button>
-</div>
+                  <Link href={`/product/${item._id}`} onClick={onProductClick}>
+                    <div className="flex flex-grow flex-col gap-1 p-2">
+                      <div className="truncate text-[10px] text-gray-400">
+                        {item.catetitle}
+                      </div>
+                      <div
+                        className="line-clamp-1 truncate text-sm font-semibold text-gray-900 md:text-base"
+                        title={item.name}
+                      >
+                        {item.name}
+                      </div>
 
+                      <div className="flex flex-row items-center gap-3">
+                        <Rating
+                          name={`bags-rating-${item._id}`}
+                          value={ratingValue}
+                          readOnly
+                          precision={0.5}
+                          emptyIcon={
+                            <StarIcon
+                              style={{ opacity: 0.55 }}
+                              fontSize="inherit"
+                            />
+                          }
+                          sx={{ fontSize: "16px" }}
+                        />
+                        <p className="text-[13px] text-gray-500">
+                          ({ratingValue.toFixed(1)})
+                        </p>
+                      </div>
 
-</div>
-</div>
+                      <div className="flex items-center justify-between">
+                        <p className="text-gray-400 line-through">
+                          ${item.oldprice}
+                        </p>
+                        <p className="font-semibold text-[#E2136E]">
+                          ${item.price}
+                        </p>
+                      </div>
+                    </div>
+                  </Link>
+                </div>
 
+                <Link href={`/product/${item._id}`} onClick={onProductClick}>
+                  <div className="mb-2 p-2">
+                    <button
+                      type="button"
+                      className="w-full cursor-pointer rounded-md bg-transparent p-1 text-center text-[#E2136E] outline-2 outline-red-600 hover:bg-black hover:text-white hover:outline-0"
+                    >
+                      <div className="flex flex-row items-center justify-center gap-3">
+                        <p className="text-[10px]">
+                          <FontAwesomeIcon icon={faCartShopping} />
+                        </p>
+                        <p className="text-[10px] sm:text-[13px]">Add To Cart</p>
+                      </div>
+                    </button>
+                  </div>
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
-
-
-
-<Link href={`/product/${item._id}`}
-onClick={onProductClick}
->
-    <div className="p-2 flex flex-col gap-1 flex-grow">
-      <div className="text-gray-400 text-[10px]">{item.catetitle}</div>
-      <div className="text-gray-900 font-semibold md:text-base line-clamp-2 h-[32px] truncate">
-        {item.name}
-      </div>
-
-      <div className="flex flex-row gap-3">
-       <Rating
-          name="product-rating"
-          value={parseFloat(item.ratestar) || 0}
-          readOnly
-          precision={0.5}
-          emptyIcon={<StarIcon style={{ opacity: 0.55 }} fontSize="inherit" />}
-          sx={{fontSize: "16px"}}
-        />
-        <p className="text-[13px] text-gray-500">({item.ratestar}.0)</p>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <p className="line-through text-gray-400">${item.oldprice}</p>
-        <p className="text-[#E2136E] font-semibold">${item.price}</p>
-      </div>
-    </div>
-  </Link>
-
-  </div>
-
-
-
-<Link href={`/product/${item._id}`}
-onClick={onProductClick}
->
-<div className="p-2 mb-2">
-    <button className="bg-transparent hover:bg-black hover:text-white hover:outline-0 outline-2 text-center rounded-md text-[#E2136E] cursor-pointer outline-red-600  p-1 w-full">
-      <div className="flex flex-row gap-3 items-center justify-center">
-        <p className="text-[10px]">
-          <FontAwesomeIcon icon={faCartShopping} />
-        </p>
-        <p className="text-[10px] sm:text-[13px]">Add To Cart</p>
-      </div>
-    </button>
-  </div>
-</Link>
-</div>
-))  
- } 
-  </div>
-)}
-
-
-</div>
-    )
+  );
 }

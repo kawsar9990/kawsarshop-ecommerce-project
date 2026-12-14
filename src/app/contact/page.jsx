@@ -20,7 +20,7 @@ import { motion } from 'framer-motion'
 
 export default function Contact(){
 const [toggler1, setToggler1] = useState(false);
-const lightbox = ["/img/2.jpeg"]
+const lightbox = ["https://res.cloudinary.com/dkmzakgx2/image/upload/v1797251418/2_mjbnww.jpg"]
 
 return(
 <div className='bg-[#FFF2F8] z-0'>
@@ -50,7 +50,7 @@ className='p-10 flex flex-col lg:flex-row gap-20 xl:justify-center'
 onClick={()=> setToggler1(!toggler1)}
 className='flex justify-center items-center shadow-lg shadow-blue-400 lg:w-150  rounded-lg' >
 
-<img  src="/img/2.jpeg" alt="" className='rounded-lg flex justify-center items-center'/>
+<img  src="https://res.cloudinary.com/dkmzakgx2/image/upload/v1797251418/2_mjbnww.jpg" alt="" className='rounded-lg flex justify-center items-center'/>
 </motion.div>
 <FsLightbox  toggler={toggler1} sources={lightbox}/> 
 

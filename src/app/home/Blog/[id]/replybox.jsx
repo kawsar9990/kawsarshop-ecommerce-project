@@ -1,375 +1,396 @@
-'use client'
+"use client";
 
+import { useState, useEffect } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faReply } from "@fortawesome/free-solid-svg-icons";
+import { useAuth } from "@/src/context/AuthContext";
+import LoginPopup from "@/src/features/auth/Login";
 
-import img from "../../../../../public/icon/5.jpg"
+function cldAvatar(url, width = 80) {
+  if (!url) return "";
+  if (
+    url.includes("res.cloudinary.com") &&
+    url.includes("/image/upload/") &&
+    !url.includes("f_auto")
+  ) {
+    return url.replace(
+      "/image/upload/",
+      `/image/upload/f_auto,q_auto:good,c_fill,g_face,w_${width},h_${width}/`
+    );
+  }
+  return url;
+}
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faReply } from "@fortawesome/free-solid-svg-icons"
-import { useState, useEffect } from "react"
-import { useAuth } from "@/src/context/AuthContext"
-import LoginPopup from "@/src/features/auth/Login"
+const DEFAULT_AVATAR_URL =
+  "https://res.cloudinary.com/dkmzakgx2/image/upload/v1797256327/5_e6b4t6.jpg";
 
-export default function BlogReply(){
+const STORAGE_KEY = "kawsarshop_blog_reviews_v1";
 
- const { user } = useAuth();
- const [openLogin, setOpenLogin] = useState(false);
- const [review, setreview] = useState([])
- const [newrivew, setnewrivew] = useState({
+export default function BlogReply() {
+  const { user } = useAuth();
+  const [openLogin, setOpenLogin] = useState(false);
+  const [reviews, setReviews] = useState([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [replyIndex, setReplyIndex] = useState(null);
+  const [saveInfo, setSaveInfo] = useState(false);
+
+  const [form, setForm] = useState({
     comment: "",
     name: "",
     email: "",
     web: "",
- })
+  });
 
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          setReviews(parsed);
+        }
+      }
+    } catch {
 
-  const [replyindex, setreplyindex] = useState(null)
-
-  useEffect(()=> {
-     const storerivew = localStorage.getItem("review")
-    if (storerivew) {
-      setreview(JSON.parse(storerivew))
+    } finally {
+      setHydrated(true);
     }
-  },[])
+  }, []);
 
-    useEffect(() => {
-    localStorage.setItem("review", JSON.stringify(review))
-  }, [review])
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
+    } catch {
+    }
+  }, [reviews, hydrated]);
 
   const handleInput = (e) => {
-    const {name , value} = e.target
-    setnewrivew({...newrivew, [name] : value})
-  }
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
 
-
-   const handlesubmited  = (parentIndex = null) => {
-    
+  const handleSubmit = (parentIndex = null) => {
     if (!user) {
-       setOpenLogin(true);
-       return;
-      }
+      setOpenLogin(true);
+      return;
+    }
 
-     if (
-      !newrivew.name ||
-      !newrivew.email ||
-      !newrivew.comment ||
-      !newrivew.web
+    if (
+      !form.name.trim() ||
+      !form.email.trim() ||
+      !form.comment.trim() ||
+      !form.web.trim()
     ) {
-      return
+      return;
+    }
+
+    const now = new Date();
+    const newEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      web: form.web.trim(),
+      comment: form.comment.trim(),
+      date: now.toLocaleDateString(),
+      time: now.toLocaleTimeString(),
+      replies: [],
     };
 
- const reviewadd = {
-     ...newrivew,
-      id: Date.now(), 
-      date: new Date().toLocaleDateString(),
-      time: new Date().toLocaleTimeString(),
-      replies: [],
- }
+    if (parentIndex === null) {
+      setReviews((prev) => [newEntry, ...prev]);
+    } else {
+      setReviews((prev) =>
+        prev.map((item, idx) =>
+          idx === parentIndex
+            ? { ...item, replies: [...(item.replies || []), newEntry] }
+            : item
+        )
+      );
+      setReplyIndex(null);
+    }
 
- if(parentIndex === null){
-     setreview([reviewadd, ...review])
- }
+    setForm((prev) => ({
+      comment: "",
+      name: saveInfo ? prev.name : "",
+      email: saveInfo ? prev.email : "",
+      web: saveInfo ? prev.web : "",
+    }));
+  };
 
- else{
-     const updatemsg = [...review]
-     updatemsg[parentIndex ].replies.push(reviewadd)
-    setreview(updatemsg)
-    setreplyindex(null)
- }
-  setnewrivew({ comment: "", name: "", email: "", web: "" })
+  const avatarSrc = cldAvatar(DEFAULT_AVATAR_URL, 80);
 
-   }
+  return (
+    <div className="bg-white pt-10">
+      <div className="flex flex-col gap-20">
+        {/* Comments Box */}
+        <section className="rounded-md border border-gray-400 p-7">
+          <div className="flex items-center gap-2 pb-7 font-serif text-2xl font-bold">
+            <span className="font-sans">{reviews.length}</span> Comment
+          </div>
 
+          <div className="flex flex-col gap-5">
+            {/* Default Static Comment */}
+            <div className="flex gap-2">
+              <div>
+                <img
+                  src={avatarSrc}
+                  alt="Kawsar avatar"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-12 w-12 rounded-full object-cover"
+                />
+              </div>
+              <div className="w-full">
+                <div className="flex w-full items-center justify-between">
+                  <span className="font-serif text-[10px] font-bold md:text-[20px]">
+                    Kawsar
+                  </span>
+                  <span className="text-[10px] text-gray-500 md:text-[20px]">
+                    20/03/2007 at 12:00 pm
+                  </span>
+                </div>
+                <p className="text-[10px] md:text-[20px]">test</p>
+                <button
+                  type="button"
+                  aria-label="Reply to Kawsar"
+                  className="h-10 w-10 cursor-pointer rounded-full border border-gray-400 hover:border-0 hover:bg-orange-400"
+                >
+                  <FontAwesomeIcon className="rounded-full" icon={faReply} />
+                </button>
+              </div>
+            </div>
 
+            {/* Dynamic Comments */}
+            <div className="flex flex-col gap-5">
+              {reviews.map((r, i) => (
+                <div key={r.id} className="flex flex-col gap-2">
+                  {/* Main Comment */}
+                  <div className="flex gap-2">
+                    <div>
+                      <img
+                        src={avatarSrc}
+                        alt={`${r.name} avatar`}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-12 w-12 rounded-full object-cover"
+                      />
+                    </div>
+                    <div className="w-full">
+                      <div className="flex w-full items-center justify-between">
+                        <span className="font-serif text-[10px] font-bold md:text-[20px]">
+                          {r.name}
+                        </span>
+                        <span className="text-[10px] text-gray-500 md:text-[20px]">
+                          {r.date} {r.time}
+                        </span>
+                      </div>
+                      <p className="text-[10px] md:text-[20px]">{r.comment}</p>
+                      <button
+                        type="button"
+                        aria-label={`Reply to ${r.name}`}
+                        onClick={() => setReplyIndex(i)}
+                        className="h-10 w-10 cursor-pointer rounded-full border border-gray-400 hover:border-0 hover:bg-orange-400"
+                      >
+                        <FontAwesomeIcon
+                          className="rounded-full"
+                          icon={faReply}
+                        />
+                      </button>
+                    </div>
+                  </div>
 
+                  {/* Replies */}
+                  {Array.isArray(r.replies) && r.replies.length > 0 && (
+                    <div className="mt-3 ml-10 flex flex-col gap-3">
+                      {r.replies.map((rr) => (
+                        <div key={rr.id} className="flex w-full gap-2">
+                          <img
+                            src={avatarSrc}
+                            alt={`${rr.name} avatar`}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-10 w-10 rounded-full object-cover"
+                          />
+                          <div className="w-full">
+                            <div className="flex w-full items-center justify-between">
+                              <span className="font-serif text-[10px] font-bold md:text-[20px]">
+                                {rr.name}
+                              </span>
+                              <span className="text-[10px] text-gray-500 md:text-[20px]">
+                                {rr.date} {rr.time}
+                              </span>
+                            </div>
+                            <p className="text-[10px] md:text-[16px]">
+                              {rr.comment}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
-    return(
-    <div className="pt-10 bg-white">
-<div  className="flex flex-col">
+                  {/* Reply Form */}
+                  {replyIndex === i && (
+                    <div className="mt-3 rounded-md border border-gray-400 p-5">
+                      <p className="flex items-center justify-between font-serif text-lg font-bold">
+                        <span>Reply to {r.name}</span>
+                        <button
+                          type="button"
+                          className="cursor-pointer text-[10px] font-bold text-red-500"
+                          onClick={() => setReplyIndex(null)}
+                        >
+                          Cancel
+                        </button>
+                      </p>
+                      <div className="flex flex-col gap-3 pt-3">
+                        <textarea
+                          name="comment"
+                          placeholder="Comment *"
+                          value={form.comment}
+                          onChange={handleInput}
+                          className="rounded-md border border-gray-400 p-3 outline-red-400"
+                        />
+                        <input
+                          type="text"
+                          name="name"
+                          placeholder="Name *"
+                          value={form.name}
+                          onChange={handleInput}
+                          className="rounded-md border border-gray-400 p-3 outline-red-400"
+                        />
+                        <input
+                          type="email"
+                          name="email"
+                          placeholder="Email *"
+                          value={form.email}
+                          onChange={handleInput}
+                          className="rounded-md border border-gray-400 p-3 outline-red-400"
+                        />
+                        <input
+                          type="url"
+                          name="web"
+                          placeholder="Website *"
+                          value={form.web}
+                          onChange={handleInput}
+                          className="rounded-md border border-gray-400 p-3 outline-red-400"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleSubmit(i)}
+                          className="mt-3 cursor-pointer rounded-md bg-red-500 p-3 font-bold text-white"
+                        >
+                          Post Reply
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
 
+        {/* Comment Input Box */}
+        <div className="pt-10">
+          <div className="rounded-md border border-gray-400 p-7">
+            <p className="font-serif text-2xl font-bold">Leave a Reply</p>
+            <p className="pt-3 font-sans text-[10px] text-gray-500">
+              Your email address will not be published. Required fields are
+              marked *
+            </p>
+            <div className="flex flex-col justify-start pt-5">
+              <div className="flex flex-col gap-3">
+                <label
+                  htmlFor="cm"
+                  className="cursor-pointer font-serif font-bold"
+                >
+                  Comment *
+                </label>
+                <textarea
+                  name="comment"
+                  id="cm"
+                  value={form.comment}
+                  onChange={handleInput}
+                  className="rounded-md border border-gray-400 p-3 outline-red-400"
+                />
+              </div>
+              <div className="flex flex-col gap-3 pt-5">
+                <label
+                  htmlFor="nm"
+                  className="cursor-pointer font-serif font-bold"
+                >
+                  Name *
+                </label>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={handleInput}
+                  name="name"
+                  id="nm"
+                  className="rounded-md border border-gray-400 p-3 outline-red-400"
+                />
+              </div>
+              <div className="flex flex-col gap-3 pt-5">
+                <label
+                  htmlFor="em"
+                  className="cursor-pointer font-serif font-bold"
+                >
+                  Email *
+                </label>
+                <input
+                  type="email"
+                  value={form.email}
+                  onChange={handleInput}
+                  name="email"
+                  id="em"
+                  className="rounded-md border border-gray-400 p-3 outline-red-400"
+                />
+              </div>
+              <div className="flex flex-col gap-3 pt-5">
+                <label
+                  htmlFor="ur"
+                  className="cursor-pointer font-serif font-bold"
+                >
+                  Website *
+                </label>
+                <input
+                  value={form.web}
+                  onChange={handleInput}
+                  type="url"
+                  name="web"
+                  id="ur"
+                  className="rounded-md border border-gray-400 p-3 outline-red-400"
+                />
+              </div>
+              <div className="flex flex-row items-start justify-start gap-2 pt-5 pb-5">
+                <input
+                  type="checkbox"
+                  id="ck"
+                  checked={saveInfo}
+                  onChange={(e) => setSaveInfo(e.target.checked)}
+                />
+                <label
+                  htmlFor="ck"
+                  className="cursor-pointer select-none"
+                >
+                  Save my name, email, and website in this browser for the next
+                  time I comment.
+                </label>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSubmit(null)}
+                className="cursor-pointer rounded-md bg-red-500 p-3 font-bold text-white"
+              >
+                Post Comment
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
 
-
-{/* Main  */}
-<div className="flex flex-col gap-20">
-
-
-
-{/* comments box */}
- <section className="border border-gray-400 p-7 rounded-md">
- <div className="text-2xl pb-7 font-serif font-bold flex gap-2 items-center">
-     <span className="font-sans">{review.length}</span> Comment
- </div>
-
-
-{/* comments */}
-<div className="flex flex-col gap-5">
-
-{/* default static comment */}
-<div className="flex gap-2">
-     <div>
-  <img src={img} alt="" className="w-15 rounded-full object-cover"/>        
-     </div>
-<div className="w-full">
-<div className="flex justify-between w-full items-center">
-    <span className="font-bold text-[10px] md:text-[20px] font-serif">
-      Kawsar
-    </span>
-    <span className="text-[10px] text-gray-500 md:text-[20px]">
-      20/03/2007 at 12:00 pm
-    </span>
-  </div>
-  <p className="text-[10px] md:text-[20px]">test</p>
-  <button className="hover:bg-orange-400 rounded-full w-10 h-10 border border-gray-400 hover:border-0 cursor-pointer">
-    <FontAwesomeIcon className="rounded-full" icon={faReply} />
-  </button>
-</div>
-</div>
-
-{/* default static comment */}
-
-
-
-{/* dynamic comments */}
-<div>
- <div className="flex flex-col gap-5">
-{review.map((r,i)=> (
-    <div key={i} className="flex flex-col gap-2">
-  
-  {/* main comments  */}
- <div className="flex gap-2">
-    <div>
- <img src={img} alt="" className="w-15 rounded-full object-cover"/>
-</div> 
-<div className="w-full">
- <div className="flex justify-between w-full items-center">
-   <span className="font-bold text-[10px] md:text-[20px] font-serif">
-     {r.name}
-   </span>
-   <span className="text-[10px] text-gray-500 md:text-[20px]">
-     {r.date} {r.time}
-   </span>
- </div>
- <p className="text-[10px] md:text-[20px]">
-   {r.comment}
- </p>
- <button  onClick={() => setreplyindex(i)}
- className="hover:bg-orange-400 rounded-full w-10 h-10 border border-gray-400 hover:border-0 cursor-pointer"
- >
- <FontAwesomeIcon className="rounded-full" icon={faReply}/>    
- </button>       
+      <LoginPopup open={openLogin} setOpen={setOpenLogin} />
     </div>
-</div>
-  {/* main comments  */}
-
-
-{/* replies */}
-{r.replies.length > 0 && (
- <div className="ml-10 flex flex-col gap-3 mt-3">
-{r.replies.map((rr, j)=> (
-<div key={j} className="flex gap-2 w-full">
- <img src={img}  alt="" className="w-10 rounded-full object-cover" />
- <div className="w-full">
-  <div className="flex justify-between w-full items-center">
-    <span className="font-bold text-[10px] md:text-[20px] font-serif">
-      {rr.name}
-    </span>
-    <span className="text-[10px] text-gray-500 md:text-[20px]">
-      {rr.date} {rr.time}
-    </span>
-  </div>
-  <p className="text-[10px]">{rr.comment}</p>
-</div>
-</div>     
-))}
-</div>    
-)}
-{/* replies */}
-
-
-
-{/* reply form */}
-{replyindex === i && (
-<div className="border border-gray-400 p-5 rounded-md mt-3">
-  <p className="text-lg font-bold font-serif flex justify-between items-center">
-      Reply to {r.name}
-  <span
-    className="text-red-500 font-bold text-[10px] cursor-pointer"
-    onClick={() => setreplyindex(null)}
-  >
-    Cancel
-  </span>
-</p>
-<div className="flex flex-col pt-3 gap-3">
- <textarea
-   name="comment"
-   placeholder="Comment *"
-   value={newrivew.comment}
-   onChange={handleInput}
-   className="border border-gray-400 rounded-md p-3 outline-red-400"
- />
- <input
-   type="text"
-   name="name"
-   placeholder="Name *"
-   value={newrivew.name}
-   onChange={handleInput}
-   className="border border-gray-400 rounded-md p-3 outline-red-400"
- />
- <input
-   type="email"
-   name="email"
-   placeholder="Email *"
-   value={newrivew.email}
-   onChange={handleInput}
-   className="border border-gray-400 rounded-md p-3 outline-red-400"
- />
- <input
-   type="url"
-   name="web"
-   placeholder="Website *"
-   value={newrivew.web}
-   onChange={handleInput}
-   className="border border-gray-400 rounded-md p-3 outline-red-400"
- />
- <button
-   onClick={() => handlesubmited(i)}
-   className="bg-red-500 cursor-pointer font-bold text-white p-3 rounded-md mt-3"
- >
-   Post Reply
- </button>
-</div>
-
-</div>    
-)}
-{/* reply form */}
-
-
-    </div>
-))}
-</div>   
-</div>
-{/* dynamic comments */}
-
-
-
-
-
-</div>
-{/* comments */}
-
- </section>
-{/* comments box */}
-
-
-
-
-
-
-{/* comments input box */}
-   <div className="pt-10">
-<div className="border border-gray-400 p-7 rounded-md ">
- <p className="text-2xl font-bold font-serif">Leave a Reply</p>
-<p className="font-sans text-gray-500 text-[10px] pt-3">
-  Your email address will not be published. Required fields are
-  marked *
-</p>    
-<div className="flex flex-col justify-start pt-5">
-<div className="flex flex-col gap-3">
-   <label
-     htmlFor="cm"
-     className="font-serif font-bold cursor-pointer"
-   >
-     Comment *
-   </label>
-   <textarea
-     name="comment"
-     id="cm"
-     value={newrivew.comment}
-     onChange={handleInput}
-     className="border border-gray-400 rounded-md p-3 outline-red-400"
-   ></textarea>
- </div>
- <div className="flex flex-col pt-5 gap-3">
-   <label
-     htmlFor="nm"
-     className="font-serif font-bold cursor-pointer"
-   >
-     Name *
-   </label>
-   <input
-     type="text"
-     value={newrivew.name}
-     onChange={handleInput}
-     name="name"
-     id="nm"
-     className="border border-gray-400 rounded-md p-3 outline-red-400"
-   />
- </div>
- <div className="flex flex-col pt-5 gap-3">
-   <label
-     htmlFor="em"
-     className="font-serif font-bold cursor-pointer"
-   >
-     Email *
-   </label>
-   <input
-     type="email"
-     value={newrivew.email}
-     onChange={handleInput}
-     name="email"
-     id="em"
-     className="border border-gray-400 rounded-md p-3 outline-red-400"
-   />
- </div>
- <div className="flex flex-col pt-5 gap-3">
-   <label
-     htmlFor="ur"
-     className="font-serif font-bold cursor-pointer"
-   >
-     Website *
-   </label>
-   <input
-     value={newrivew.web}
-     onChange={handleInput}
-     type="url"
-     name="web"
-     id="ur"
-     className="border border-gray-400 rounded-md p-3 outline-red-400"
-   />
- </div>
- <div className="pt-5 pb-5 flex flex-row gap-2 items-start justify-start">
-   <input type="checkbox" id="ck" />
-   <label
-     htmlFor="ck"
-     className="cursor-pointer"
-     style={{ userSelect: "none" }}
-   >
-     Save my name, email, and website in this browser for the
-     next time I comment.
-   </label>
- </div>
- <button
-   onClick={() => handlesubmited(null)}
-   className="bg-red-500 cursor-pointer font-bold text-white p-3 rounded-md"
- >
-   Post Comment
- </button>
-</div>
-</div>
-   </div>
-{/* comments input box */}
-
-
-
-
-
-
-</div>
-{/* Main  */}
-
-
-
-</div>
-<LoginPopup open={openLogin} setOpen={setOpenLogin} />
-</div>
-    )
+  );
 }

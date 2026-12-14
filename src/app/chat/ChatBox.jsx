@@ -81,7 +81,7 @@ return(
 <div className="w-full bg-[#131926] border-b border-gray-800/80 px-4 py-3 flex items-center justify-between z-30 shadow-md">
 <div className="flex items-center gap-3">
 <div className="w-10 h-10 rounded-full overflow-hidden border border-indigo-500/50 bg-[#0b0f19] shrink-0">
-<img src="/img/kkks.jpeg" alt="Kawsar Profile" className="w-full h-full object-cover" />
+<img src="https://res.cloudinary.com/dkmzakgx2/image/upload/v1797251848/kkks_v5d17r.jpg" alt="Kawsar Profile" className="w-full h-full object-cover" />
 </div>
 <div>
 <h2 className="text-sm md:text-base font-semibold text-gray-100 tracking-wide">Kawsarshop AI</h2>

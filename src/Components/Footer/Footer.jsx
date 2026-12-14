@@ -1,29 +1,135 @@
-'use client'
+"use client";
 
-import { useKeenSlider } from "keen-slider/react"
-import "keen-slider/keen-slider.min.css"
-import Link from "next/link"
-import { useState } from "react"
+import { useKeenSlider } from "keen-slider/react";
+import "keen-slider/keen-slider.min.css";
+import Link from "next/link";
+import { useState } from "react";
 import notify from "@/src/utils/toast";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faCreditCard, faTruckFast, faGift, faHeadphones, faMessage } from "@fortawesome/free-solid-svg-icons"
-import { faFacebookF, faFacebookMessenger, faWhatsapp, faTelegram, faInstagram, faGithub } from "@fortawesome/free-brands-svg-icons"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faCreditCard,
+  faTruckFast,
+  faGift,
+  faHeadphones,
+} from "@fortawesome/free-solid-svg-icons";
+import {
+  faFacebookF,
+  faFacebookMessenger,
+  faWhatsapp,
+  faTelegram,
+  faInstagram,
+  faGithub,
+} from "@fortawesome/free-brands-svg-icons";
 import { useAuth } from "../../context/AuthContext";
-import { useLoader } from "@/src/context/ItemLoaderContext"
-import LoginPopup from "@/src/features/auth/Login"
-import { updateProfileNewsletter } from "@/src/services/apiService"
-import { useRouter } from "next/navigation"
+import { useLoader } from "@/src/context/ItemLoaderContext";
+import LoginPopup from "@/src/features/auth/Login";
+import { updateProfileNewsletter } from "@/src/services/apiService";
+import { useRouter } from "next/navigation";
 
-export default function Footer(){
-  
+function cld(url, width = 240) {
+  if (!url) return "";
+  if (
+    url.includes("res.cloudinary.com") &&
+    url.includes("/image/upload/") &&
+    !url.includes("f_auto")
+  ) {
+    return url.replace(
+      "/image/upload/",
+      `/image/upload/f_auto,q_auto:good,c_limit,w_${width}/`
+    );
+  }
+  return url;
+}
+
+const KAWSARSHOP_LOGO_URL =
+  "https://res.cloudinary.com/dkmzakgx2/image/upload/v1797257011/kawsarshop-logo_nq9cvw.png";
+
+const PAYMENT_ICONS = [
+  {
+    id: 1,
+    src: "https://res.cloudinary.com/dkmzakgx2/image/upload/v1797252189/66_va35og.png",
+    alt: "Payment method 1",
+  },
+  {
+    id: 2,
+    src: "https://res.cloudinary.com/dkmzakgx2/image/upload/v1797252189/img5_x2swmj.png",
+    alt: "Payment method 2",
+  },
+  {
+    id: 3,
+    src: "https://res.cloudinary.com/dkmzakgx2/image/upload/v1797252190/master_card_ufgsps.png",
+    alt: "MasterCard",
+  },
+  {
+    id: 4,
+    src: "https://res.cloudinary.com/dkmzakgx2/image/upload/v1797252190/visa_cl6gau.png",
+    alt: "Visa",
+  },
+  {
+    id: 5,
+    src: "https://res.cloudinary.com/dkmzakgx2/image/upload/v1797252190/paypal_btl3qt.png",
+    alt: "PayPal",
+  },
+];
+
+const SOCIAL_LINKS = [
+  {
+    name: "Facebook",
+    href: "https://www.facebook.com/profile.php?id=61576560495361",
+    icon: faFacebookF,
+  },
+  {
+    name: "Messenger",
+    href: "https://m.me/profile.php?id=61576560495361",
+    icon: faFacebookMessenger,
+  },
+  {
+    name: "WhatsApp",
+    href: "https://wa.me/8801602084187",
+    icon: faWhatsapp,
+  },
+  {
+    name: "Telegram",
+    href: "https://t.me/8801602084187",
+    icon: faTelegram,
+  },
+  {
+    name: "Instagram",
+    href: "https://instagram.com/tmr_kawsar",
+    icon: faInstagram,
+  },
+  {
+    name: "GitHub",
+    href: "https://github.com/kawsar9990",
+    icon: faGithub,
+  },
+];
+
+const ACCOUNT_LINKS = [
+  { label: "Shop", href: "/products", protected: false },
+  { label: "Cart", href: "/cart", protected: false },
+  { label: "Wishlist", href: "/wishlist", protected: false },
+  { label: "Checkout", href: "/checkout", protected: false },
+  { label: "Return", href: "/profile/order-return", protected: true },
+  { label: "Order Tracking", href: "/ordertracking", protected: false },
+];
+
+const CUSTOMER_CARE_LINKS = [
+  { label: "About Us", href: "/about" },
+  { label: "Contact us", href: "/contact" },
+  { label: "Faq", href: "/faq" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms & Condition", href: "/termspage" },
+  { label: "Help Center", href: "/helpcenter" },
+];
+
+export default function Footer() {
   const { user, setUser } = useAuth();
   const router = useRouter();
   const [emailInput, setEmailInput] = useState("");
   const [isAgreed, setIsAgreed] = useState(false);
   const { showLoader, hideLoader } = useLoader();
   const [openLogin, setOpenLogin] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-
 
   const handleProtectedLink = (e, path) => {
     e.preventDefault();
@@ -32,315 +138,331 @@ export default function Footer(){
     } else {
       router.push(path);
     }
-  }
-
-
+  };
 
   const handleSubscribe = async () => {
-    if(!user){
+    if (!user) {
       setOpenLogin(true);
       return;
     }
     if (!isAgreed) {
-        notify.warning("You must agree to the promotional emails.");
-        return;
-      };
+      notify.warning("You must agree to the promotional emails.");
+      return;
+    }
 
-      if (emailInput.trim().toLowerCase() !== user.email.toLowerCase()) {
-        notify.error(`Please use your registered email: ${user.email}`);
-        return;
+    if (emailInput.trim().toLowerCase() !== user.email.toLowerCase()) {
+      notify.error(`Please use your registered email: ${user.email}`);
+      return;
+    }
+
+    try {
+      showLoader();
+
+      const response = await updateProfileNewsletter(user._id || user.id, true);
+
+      if (response) {
+        const updatedUser = { ...user, newsletter: true };
+        setUser(updatedUser);
+        localStorage.setItem("kawsarshop_auth", JSON.stringify(updatedUser));
+        notify.success("Thank you! You've subscribed to our newsletter.");
+        setEmailInput("");
+        setIsAgreed(false);
       }
+    } catch {
+      notify.error("Something went wrong. Please try again later.");
+    } finally {
+      hideLoader();
+    }
+  };
 
-      try{
-        showLoader();
+  const [sliderRef] = useKeenSlider({
+    slides: { perView: 5, spacing: 24 },
+    breakpoints: {
+      "(max-width: 1280px)": { slides: { perView: 5, spacing: 20 } },
+      "(max-width: 1024px)": { slides: { perView: 4, spacing: 16 } },
+      "(max-width: 768px)": { slides: { perView: 3, spacing: 14 } },
+      "(max-width: 640px)": { slides: { perView: 2, spacing: 12 } },
+      "(max-width: 480px)": { slides: { perView: 1.5, spacing: 10 } },
+    },
+  });
 
-        const response = await updateProfileNewsletter(user._id || user.id, true);
+  return (
+    <footer className="border-t border-gray-200 bg-[#FAFAFA] text-gray-700">
+      <LoginPopup open={openLogin} setOpen={setOpenLogin} />
 
-        if (response){
-          const updatedUser = { ...user, newsletter: true };
-          setUser(updatedUser);
-          localStorage.setItem("kawsarshop_auth", JSON.stringify(updatedUser));
-          notify.success("Thank you! You've subscribed to our newsletter.");
-          setEmailInput("");
-          setIsAgreed(false);
-        }
-      }catch(err){
-         notify.error("Something went wrong. Please try again later.");
-      } finally{
-         hideLoader();
-      }
-  }
+      <div className="mx-auto max-w-7xl px-4 pt-8 pb-20 sm:px-6 lg:px-8 xl:pb-8">
+        {/* Highlights / Trust Strip */}
+        <div className="pb-7">
+          <div ref={sliderRef} className="keen-slider flex items-center">
+            <div className="keen-slider__slide group">
+              <div className="flex flex-col items-start gap-1.5 rounded-xl p-1 transition">
+                <FontAwesomeIcon
+                  icon={faTruckFast}
+                  className="text-[26px] text-gray-700 transition-colors group-hover:text-red-600"
+                />
+                <p className="text-sm font-semibold text-gray-800">
+                  Free Shipping
+                </p>
+                <p className="select-none text-xs text-gray-500">
+                  For all Orders Over $100
+                </p>
+              </div>
+            </div>
 
-const [sliderRef] = useKeenSlider({
-        slides: { perView: 6, spacing: 30 },
-        created() {
-        setLoaded(true);
-         },
-        breakpoints: {
-            "(max-width: 1535px)": { slides: { perView: 5, spacing: 25 } },
-            "(max-width: 1280px)": { slides: { perView: 5, spacing: 20 } },
-            "(max-width: 1024px)": { slides: { perView: 4, spacing: 15 } },
-            "(max-width: 768px)": { slides: { perView: 3, spacing: 12 } },
-            "(max-width: 640px)": { slides: { perView: 2, spacing: 10 } },
-            "(max-width: 480px)": { slides: { perView: 1.5, spacing: 8 } },
-        },
-});
+            <div className="keen-slider__slide group">
+              <div className="flex flex-col items-start gap-1.5 rounded-xl p-1 transition">
+                <span className="text-gray-700 transition-colors group-hover:text-red-600">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    className="size-7"
+                    aria-hidden="true"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M20.239 3.749a.75.75 0 0 0-.75.75V15H5.549l2.47-2.47a.75.75 0 0 0-1.06-1.06l-3.75 3.75a.75.75 0 0 0 0 1.06l3.75 3.75a.75.75 0 1 0 1.06-1.06L5.55 16.5h14.69a.75.75 0 0 0 .75-.75V4.5a.75.75 0 0 0-.75-.751Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </span>
+                <p className="text-sm font-semibold text-gray-800">
+                  30 Days Returns
+                </p>
+                <p className="select-none text-xs text-gray-500">
+                  For an Exchange Product
+                </p>
+              </div>
+            </div>
 
-  
-    return(
- <div>
-       
-<LoginPopup open={openLogin} setOpen={setOpenLogin} />
+            <div className="keen-slider__slide group">
+              <div className="flex flex-col items-start gap-1.5 rounded-xl p-1 transition">
+                <FontAwesomeIcon
+                  icon={faCreditCard}
+                  className="text-[26px] text-gray-700 transition-colors group-hover:text-red-600"
+                />
+                <p className="text-sm font-semibold text-gray-800">
+                  Secured Payment
+                </p>
+                <p className="select-none text-xs text-gray-500">
+                  Payment Cards Accepted
+                </p>
+              </div>
+            </div>
 
-<div  className="bg-[#FAFAFA] xl:pb-0 pb-20">
-<div className="p-5">
+            <div className="keen-slider__slide group">
+              <div className="flex flex-col items-start gap-1.5 rounded-xl p-1 transition">
+                <FontAwesomeIcon
+                  icon={faGift}
+                  className="text-[26px] text-gray-700 transition-colors group-hover:text-red-600"
+                />
+                <p className="text-sm font-semibold text-gray-800">
+                  Special Gifts
+                </p>
+                <p className="select-none text-xs text-gray-500">
+                  Our First Product Order
+                </p>
+              </div>
+            </div>
 
-
-
-{/* slider  */}
-<div className="flex items-center xl:justify-center pb-5">
-  <div ref={sliderRef} className={`keen-slider flex items-center xl:justify-center transition-opacity duration-500 ${
-    loaded ? "opacity-100" : "opacity-0 h-20"
-  }`}>
-
-
-      <div className="keen-slider__slide number-slide1 group">
-      <div className="flex flex-col justify-start gap-2">
-        <FontAwesomeIcon icon={faTruckFast} className="group-hover:text-red-700 text-[30px]"/>
-        <Link href={``} className="font-semibold">Free Shipping</Link>
-        <p className="text-[10px]" style={{userSelect: "none"}}>For all Orders Over $100</p>
-      </div>
-      </div>
-     
-
-      <div className="keen-slider__slide number-slide2 group">
-
-      <div className="flex flex-col justify-start gap-2">
-      <p className="group-hover:text-red-700">
-        <svg xmlns="http://www.w3.org/2000/svg"   viewBox="0 0 24 24" fill="currentColor" className="size-9">
-        <path fillRule="evenodd"  d="M20.239 3.749a.75.75 0 0 0-.75.75V15H5.549l2.47-2.47a.75.75 0 0 0-1.06-1.06l-3.75 3.75a.75.75 0 0 0 0 1.06l3.75 3.75a.75.75 0 1 0 1.06-1.06L5.55 16.5h14.69a.75.75 0 0 0 .75-.75V4.5a.75.75 0 0 0-.75-.751Z" clipRule="evenodd" />
-      </svg> 
-      </p>
-             <Link href={``} className="font-semibold">30 Days Returns</Link>
-        <p className="text-[10px]" style={{userSelect: "none"}}>For an Exchange Product</p>
-      </div>
-
-      </div>
-
-
-      <div className="keen-slider__slide number-slide3 group">
-       <div className="flex flex-col justify-start gap-2">
-         <FontAwesomeIcon icon={faCreditCard}  className="text-[30px] group-hover:text-red-700"/>
-         <Link href={``} className="font-semibold">Secured Payment</Link>
-        <p className="text-[10px]" style={{userSelect: "none"}}>Payment Cards Accepted</p>
-      </div>
-      </div>
-
-
-      <div className="keen-slider__slide number-slide4 group">
-    <div className="flex flex-col justify-start gap-2">
-       <FontAwesomeIcon icon={faGift}  className="text-[30px] group-hover:text-red-700"/>
-        <Link href={``} className="font-semibold">Special Gifts</Link>
-        <p className="text-[10px]" style={{userSelect: "none"}}>Our First Product Order</p>
-      </div>
-      </div>
-
-      <div className="keen-slider__slide number-slide5 group">
-      <div className="flex flex-col justify-start gap-2">
-        <FontAwesomeIcon icon={faHeadphones}  className="text-[30px] group-hover:text-red-700"/>
-        <Link href={``} className="font-semibold">Support 24/7</Link>
-        <p className="text-[10px]" style={{userSelect: "none"}}>Contact us Anytime</p>
-      </div>
-      </div>
-
-    </div>  
-</div>
-{/* slider  */}
-
-<hr className="text-gray-300"/>
-
-
-
-<div className="pt-10">
-
-<div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
-
-{/* first box  */}
-<div className="">
-  <h1 className="font-semibold text-[20px]">Contact us</h1>
-  <p className="pt-2 font-serif text-[15px]">KawsarShop - Mega Super Magic Store</p>
-  <p className="pt-2 font-serif text-[15px]">Tangail,Dhaka,Bangladesh</p>
-  <p className="pt-5">
-    <Link href={``} className="pt-2 text-[15px]">kawsar158464@gmail.com</Link>
-  </p>
-  <p className="pt-2 text-[20px] text-red-600 font-bold">(+880) 1611236444</p>
-  <div className="flex gap-2 items-center pt-2">
-    <p><FontAwesomeIcon icon={faMessage} className="text-[20px] text-red-600"/></p>
-    <div className="font-semibold ">
-      <p>Online Chat</p>
-      <p>Get Expert Help</p>
-    </div>
-  </div>
-</div>
-{/* first box  */}
-
-{/* second box */}
-<div className="flex justify-between gap-5 pr-10">
-
-  <div className="flex flex-col justify-start gap-1">
-    <h1 className="font-semibold text-[20px]">Account</h1>
-    <Link href={`/products`} className="text-gray-500 hover:text-red-500">Shop</Link>
-    <Link href={`/cart`} className="text-gray-500 hover:text-red-500">Cart</Link>
-    <Link href={`/wishlist`} className="text-gray-500 hover:text-red-500">Wishlist</Link>
-    <Link href={`/checkout`} className="text-gray-500 hover:text-red-500">Checkout</Link>
-    
-    <Link href={`/profile/order-return`} 
-    onClick={(e) => handleProtectedLink(e, "/profile/order-return")}
-    className="text-gray-500 hover:text-red-500">Return</Link>
-    
-    <Link href={`/ordertracking`} className="text-gray-500 hover:text-red-500">Order Tracking</Link>
-    {user ? (
-      <Link href={`/profile`} className="text-gray-500 hover:text-red-500">Profile</Link>
-    ): (
-      <Link href={`/register`} className="text-gray-500 hover:text-red-500">Sign Up</Link>
-    )}
-
-  </div>
-
-    <div className="flex flex-col justify-start gap-1">
-      <h1 className="font-semibold text-[20px]">Customer Care</h1>
-       <Link href={`/about`} className="text-gray-500 hover:text-red-500">About Us</Link>
-       <Link href={`/contact`} className="text-gray-500 hover:text-red-500">Contact us</Link>
-       <Link href={`/faq`} className="text-gray-500 hover:text-red-500">Faq</Link>
-       <Link href={`/privacy-policy`} className="text-gray-500 hover:text-red-500">Privacy Policy</Link>
-       <Link href={`/termspage`} className="text-gray-500 hover:text-red-500">Terms & Condition</Link>
-       <Link href={`/helpcenter`} className="text-gray-500 hover:text-red-500">Help Center</Link>
-    </div>
-
-</div>
-{/* second box */}
-
-
-{/* third box */}
-<div>
-  <h1 className="font-semibold text-[20px]">Subscribe to newsletter</h1>
-  <p className="pt-2 pb-2 text-gray-500">Subscribe to our latest newsletter to get news about special discounts.</p>
-
-    <div>
-    <input
-    type="email"
-    value={emailInput}
-    onChange={(e) => setEmailInput(e.target.value)}
-    placeholder="Enter your email"
-    className="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-  />
-
-<div className="flex items-center mt-2 text-gray-500 gap-3">
-    <input
-      id="subscribe"
-      type="checkbox"
-      checked={isAgreed}
-      onChange={(e) => setIsAgreed(e.target.checked)}
-      className="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500"
-    />
-    <label htmlFor="subscribe" className="cursor-pointer">
-      I agree to receive promotional emails.
-    </label>
-  </div>
-
-  <button onClick={handleSubscribe}
-    className="mt-4 cursor-pointer w-50 bg-red-600 hover:bg-red-700 text-white font-semibold py-3 rounded-xl transition-all duration-300">
-    Subscribe
-  </button>
-
-
-    </div>
-
-</div>
-{/* third box */}
-
-
-
-</div>
-
-</div>
-
-
-
-
-
-
-        </div>
+            <div className="keen-slider__slide group">
+              <div className="flex flex-col items-start gap-1.5 rounded-xl p-1 transition">
+                <FontAwesomeIcon
+                  icon={faHeadphones}
+                  className="text-[26px] text-gray-700 transition-colors group-hover:text-red-600"
+                />
+                <p className="text-sm font-semibold text-gray-800">
+                  Support 24/7
+                </p>
+                <p className="select-none text-xs text-gray-500">
+                  Contact us Anytime
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
 
+        <hr className="border-gray-200" />
 
+        {/* Main Footer Columns */}
+        <div className="py-10">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+            {/* Brand Logo + Contact us */}
+            <div className="space-y-3 lg:col-span-4">
+              <Link href="/" className="inline-block">
+                <img
+                  src={cld(KAWSARSHOP_LOGO_URL, 240)}
+                  alt="KawsarShop - Shop Smart. Live Better."
+                  loading="lazy"
+                  decoding="async"
+                  className="h-12 w-auto object-contain sm:h-14"
+                />
+              </Link>
 
+              <h2 className="pt-1 text-base font-semibold text-gray-900">
+                Contact us
+              </h2>
 
+              <div className="space-y-1 text-sm text-gray-600">
+                <p className="font-medium text-gray-800">
+                  KawsarShop - Mega Super Magic Store
+                </p>
+                <p>Tangail, Dhaka, Bangladesh</p>
+              </div>
 
-  <div className=" bg-white pb-25 xl:pb-5 px-5 py-10">
-<div className="flex flex-col justify-center gap-5 lg:gap-0 items-center lg:justify-between lg:flex-row">
+              <div className="space-y-1.5 pt-1">
+                <a
+                  href="mailto:kawsar158464@gmail.com"
+                  className="block w-fit text-sm text-gray-600 transition-colors hover:text-red-600"
+                >
+                  kawsar158464@gmail.com
+                </a>
+                <a
+                  href="tel:+8801611236444"
+                  className="block w-fit text-base font-semibold text-red-600 transition-colors hover:text-red-700"
+                >
+                  (+880) 1611236444
+                </a>
+              </div>
+            </div>
 
-<div className="text-gray-700 flex flex-row gap-3 lg:gap-2">
-  <Link href={`https://www.facebook.com/profile.php?id=61576560495361`} 
-  rel="noopener noreferrer"
-  target="_blank"
-  className="border border-gray-400 rounded-full px-2 py-2 cursor-pointer hover:text-red-600 shadow-lg">
- <FontAwesomeIcon icon={faFacebookF} />
-  </Link>
+            {/* Navigation Links */}
+            <div className="grid grid-cols-2 gap-6 sm:gap-8 lg:col-span-4">
+              <div className="flex flex-col gap-2">
+                <h2 className="mb-1 text-base font-semibold text-gray-900">
+                  Account
+                </h2>
 
-  <Link href={`https://m.me/profile.php?id=61576560495361`} 
-  rel="noopener noreferrer"
-  target="_blank"
-  className="border border-gray-400 rounded-full px-2 py-2 cursor-pointer hover:text-red-600 shadow-lg">
-  <FontAwesomeIcon icon={faFacebookMessenger} />
-  </Link>
+                {ACCOUNT_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={
+                      item.protected
+                        ? (e) => handleProtectedLink(e, item.href)
+                        : undefined
+                    }
+                    className="w-fit text-sm text-gray-600 transition-colors hover:translate-x-0.5 hover:text-red-600"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
 
-  <Link href={`https://wa.me/8801602084187`} 
-  rel="noopener noreferrer"
-  target="_blank"
-  className="border border-gray-400 rounded-full px-2 py-2 cursor-pointer hover:text-red-600 shadow-lg">
-  <FontAwesomeIcon icon={faWhatsapp} />
-  </Link>
+                {user ? (
+                  <Link
+                    href="/profile"
+                    className="w-fit text-sm text-gray-600 transition-colors hover:translate-x-0.5 hover:text-red-600"
+                  >
+                    Profile
+                  </Link>
+                ) : (
+                  <Link
+                    href="/register"
+                    className="w-fit text-sm text-gray-600 transition-colors hover:translate-x-0.5 hover:text-red-600"
+                  >
+                    Sign Up
+                  </Link>
+                )}
+              </div>
 
-  <Link href={`https://t.me/8801602084187`}
-  rel="noopener noreferrer"
-  target="_blank"
-  className="border border-gray-400 rounded-full px-2 py-2 cursor-pointer hover:text-red-600 shadow-lg">
-  <FontAwesomeIcon icon={faTelegram} />
-  </Link>
+              <div className="flex flex-col gap-2">
+                <h2 className="mb-1 text-base font-semibold text-gray-900">
+                  Customer Care
+                </h2>
 
-  <Link href={`https://instagram.com/tmr_kawsar`} 
-  rel="noopener noreferrer"
-  target="_blank"
-  className="border border-gray-400 rounded-full px-2 py-2 cursor-pointer hover:text-red-600 shadow-lg">
-  <FontAwesomeIcon icon={faInstagram} />
-  </Link>
+                {CUSTOMER_CARE_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="w-fit text-sm text-gray-600 transition-colors hover:translate-x-0.5 hover:text-red-600"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
 
-  <Link href={`https://github.com/kawsar9990`} 
-  rel="noopener noreferrer"
-  target="_blank"
-  className="border border-gray-400 rounded-full px-2 py-2 cursor-pointer hover:text-red-600 shadow-lg">
-  <FontAwesomeIcon icon={faGithub} />
-  </Link>
-</div>
+            {/* Newsletter */}
+            <div className="space-y-3 rounded-2xl border border-gray-200/80 bg-white p-5 shadow-2xs lg:col-span-4">
+              <h2 className="text-base font-semibold text-gray-900">
+                Subscribe to newsletter
+              </h2>
+              <p className="text-sm leading-relaxed text-gray-600">
+                Subscribe to our latest newsletter to get news about special
+                discounts.
+              </p>
 
+              <div className="space-y-3 pt-1">
+                <input
+                  type="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="Enter your email"
+                  className="w-full rounded-xl border border-gray-300 bg-[#FAFAFA] px-3.5 py-2.5 text-sm text-gray-800 transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/20 focus:outline-none"
+                />
 
-<div>
-  <p>© 2026 - Kawsar Ecommerce Shop </p>
-</div>
+                <div className="flex items-start gap-2.5 text-xs text-gray-600 sm:text-sm">
+                  <input
+                    id="subscribe"
+                    type="checkbox"
+                    checked={isAgreed}
+                    onChange={(e) => setIsAgreed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-gray-300 text-red-600 focus:ring-red-500"
+                  />
+                  <label htmlFor="subscribe" className="cursor-pointer">
+                    I agree to receive promotional emails.
+                  </label>
+                </div>
 
-<div className="flex gap-1">
-  <img src="/icon/66.png" alt="icon 66" />
-<img src="/icon/img5.png" alt="icon img5"  />
-<img src="/icon/master_card.png" alt="master card" />
-<img src="/icon/paypal.png" alt="paypal" />
-<img src="/icon/visa.png" alt="visa" />
-</div>
+                <button
+                  type="button"
+                  onClick={handleSubscribe}
+                  className="w-full cursor-pointer rounded-xl bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 sm:w-auto"
+                >
+                  Subscribe
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-</div>
-  </div>
+      {/* Bottom Bar */}
+      <div className="border-t border-gray-200 bg-white px-4 py-6 pb-24 sm:px-6 lg:px-8 xl:pb-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 lg:flex-row">
+          <div className="flex flex-wrap items-center justify-center gap-2.5 text-gray-600">
+            {SOCIAL_LINKS.map((social) => (
+              <a
+                key={social.name}
+                href={social.href}
+                aria-label={social.name}
+                rel="noopener noreferrer"
+                target="_blank"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-gray-300 text-sm transition-colors hover:border-red-600 hover:bg-red-50 hover:text-red-600"
+              >
+                <FontAwesomeIcon icon={social.icon} />
+              </a>
+            ))}
+          </div>
 
+          <p className="text-center text-xs text-gray-600 sm:text-sm">
+            © 2026 - Kawsar Ecommerce Shop
+          </p>
 
- </div>
-    )
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {PAYMENT_ICONS.map((icon) => (
+              <img
+                key={icon.id}
+                src={cld(icon.src, 100)}
+                alt={icon.alt}
+                loading="lazy"
+                decoding="async"
+                className="h-6 w-auto object-contain"
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
 }

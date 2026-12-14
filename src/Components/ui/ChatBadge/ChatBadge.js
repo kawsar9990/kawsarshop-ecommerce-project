@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useLoader } from "@/src/context/ItemLoaderContext"
 
@@ -44,7 +44,7 @@ onClick={handleNavigation}
 className="relative cursor-pointer group block focus:outline-none">
 <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-white shadow-2xl transition-all duration-300 transform group-hover:scale-105 bg-gray-100">
 <img 
-src="/img/kkks.jpeg"
+src="https://res.cloudinary.com/dkmzakgx2/image/upload/v1797251848/kkks_v5d17r.jpg"
 alt="Support Assistant"
 className="w-full h-full object-cover"
 />    
